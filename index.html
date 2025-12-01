@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resonance | Artist Performance Hub</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+    
+    * { box-sizing: border-box; }
+    
+    body {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+      color: #fff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    
+    /* Admin Panel Styles */
+    .admin-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(10px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .admin-overlay.active { display: flex; }
+    
+    .admin-panel {
+      position: fixed;
+      top: 0;
+      right: -520px;
+      width: 500px;
+      max-width: 100%;
+      height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      border-left: 1px solid rgba(255,255,255,0.1);
+      z-index: 1001;
+      transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow-y: auto;
+    }
+    .admin-panel.open { right: 0; }
+    
+    .admin-input {
+      width: 100%;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+    .admin-input:focus {
+      outline: none;
+      border-color: #6c5ce7;
+      box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.2);
+    }
+    .admin-input::placeholder { color: rgba(255,255,255,0.3); }
+    
+    .admin-textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+    
+    .admin-btn {
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-weight: 600;
+      transition: all 0.3s;
+      cursor: pointer;
+      border: none;
+    }
+    .admin-btn-primary {
+      background: linear-gradient(135deg, #6c5ce7, #a55eea);
+      color: #fff;
+    }
+    .admin-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(108, 92, 231, 0.3);
+    }
+    .admin-btn-danger {
+      background: linear-gradient(135deg, #e74c3c, #c0392b);
+      color: #fff;
+    }
+    .admin-btn-ghost {
+      background: rgba(255,255,255,0.05);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .admin-btn-ghost:hover {
+      background: rgba(255,255,255,0.1);
+    }
+    .admin-btn-success {
+      background: linear-gradient(135deg, #00b894, #00cec9);
+      color: #fff;
+    }
+    
+    .admin-tab {
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.3s;
+      cursor: pointer;
+      background: transparent;
+      color: rgba(255,255,255,0.5);
+      border: none;
+      white-space: nowrap;
+    }
+    .admin-tab.active {
+      background: rgba(108, 92, 231, 0.2);
+      color: #a78bfa;
+    }
+    .admin-tab:hover:not(.active) {
+      color: #fff;
+      background: rgba(255,255,255,0.05);
+    }
+    
+    .admin-section { display: none; }
+    .admin-section.active { display: block; }
+    
+    .help-section { display: none; }
+    .help-section.active { display: block; }
+    
+    .release-card-edit, .platform-card-edit {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    
+    .toggle-switch {
+      position: relative;
+      width: 50px;
+      height: 26px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 13px;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .toggle-switch.active {
+      background: linear-gradient(135deg, #6c5ce7, #a55eea);
+    }
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      background: #fff;
+      border-radius: 50%;
+      transition: all 0.3s;
+    }
+    .toggle-switch.active::after {
+      left: 27px;
+    }
+    
+    /* Profile pic upload */
+    .profile-upload {
+      position: relative;
+      cursor: pointer;
+    }
+    .profile-upload input[type="file"] {
+      display: none;
+    }
+    .profile-upload-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .profile-upload:hover .profile-upload-overlay {
+      opacity: 1;
+    }
+    .avatar-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+    
+    /* Animated background */
+    .bg-orbs {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.3;
+      animation: float 20s infinite ease-in-out;
+    }
+    .orb-1 { width: 500px; height: 500px; background: #6c5ce7; top: -200px; left: -200px; }
+    .orb-2 { width: 400px; height: 400px; background: #00cec9; bottom: -150px; right: -150px; animation-delay: -5s; }
+    .orb-3 { width: 300px; height: 300px; background: #fd79a8; top: 50%; left: 50%; animation-delay: -10s; }
+    
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      25% { transform: translate(50px, -50px) scale(1.1); }
+      50% { transform: translate(-30px, 30px) scale(0.95); }
+      75% { transform: translate(40px, 20px) scale(1.05); }
+    }
+    
+    /* Glass cards */
+    .glass {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+    }
+    .glass-sm {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+    }
+    
+    /* Glow effects */
+    .glow-purple { box-shadow: 0 0 40px rgba(108, 92, 231, 0.2); }
+    .glow-teal { box-shadow: 0 0 40px rgba(0, 206, 201, 0.2); }
+    .glow-pink { box-shadow: 0 0 40px rgba(253, 121, 168, 0.2); }
+    .glow-gold { box-shadow: 0 0 40px rgba(253, 203, 110, 0.2); }
+    
+    .text-gradient {
+      background: linear-gradient(135deg, #6c5ce7, #00cec9, #fd79a8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    /* Circular progress */
+    .circular-progress {
+      transform: rotate(-90deg);
+    }
+    .circular-progress circle {
+      fill: none;
+      stroke-width: 8;
+      stroke-linecap: round;
+    }
+    .progress-bg { stroke: rgba(255,255,255,0.1); }
+    .progress-fill {
+      stroke-dasharray: 314;
+      stroke-dashoffset: 314;
+      transition: stroke-dashoffset 1.5s ease-out;
+    }
+    
+    /* Pulse animation */
+    .pulse-ring {
+      animation: pulse-ring 2s infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(1.5); opacity: 0; }
+    }
+    
+    /* Hover lift */
+    .hover-lift {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .hover-lift:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: rgba(255,255,255,0.4);
+    }
+    .empty-state i {
+      font-size: 48px;
+      margin-bottom: 16px;
+      opacity: 0.3;
+    }
+    
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+    ::-webkit-scrollbar-thumb { background: rgba(108, 92, 231, 0.5); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(108, 92, 231, 0.7); }
+    
+    /* Genre tags */
+    .genre-tag {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(108, 92, 231, 0.2);
+      color: #a78bfa;
+    }
+
+    /* Platform colors */
+    .platform-card { transition: all 0.3s; }
+    .platform-card:hover { background: rgba(255,255,255,0.08); }
+    
+    /* Connect button pulse */
+    .connect-pulse {
+      animation: connectPulse 2s infinite;
+    }
+    @keyframes connectPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 184, 148, 0.4); }
+      50% { box-shadow: 0 0 0 10px rgba(0, 184, 148, 0); }
+    }
+    
+    /* Loading spinner */
+    .spinner {
+      border: 3px solid rgba(255,255,255,0.1);
+      border-top-color: #6c5ce7;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Animated Background -->
+  <div class="bg-orbs" id="bgOrbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="relative z-10">
+    <!-- Header -->
+    <header class="sticky top-0 z-50 backdrop-blur-xl bg-[#0f0f1a]/70 border-b border-white/5">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="relative">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 via-pink-500 to-teal-400 flex items-center justify-center">
+              <i class="fas fa-wave-square text-lg"></i>
+            </div>
+          </div>
+          <span class="text-xl font-bold tracking-tight">Resonance</span>
+        </div>
+        
+        <nav class="hidden md:flex items-center gap-1 glass-sm px-2 py-1">
+          <button class="px-4 py-2 rounded-xl bg-white/10 text-sm font-medium">Overview</button>
+          <button class="px-4 py-2 rounded-xl text-white/60 hover:text-white hover:bg-white/5 text-sm font-medium transition">Analytics</button>
+          <button class="px-4 py-2 rounded-xl text-white/60 hover:text-white hover:bg-white/5 text-sm font-medium transition">Releases</button>
+          <button class="px-4 py-2 rounded-xl text-white/60 hover:text-white hover:bg-white/5 text-sm font-medium transition">Audience</button>
+        </nav>
+        
+        <div class="flex items-center gap-3">
+          <button class="w-10 h-10 rounded-xl glass-sm flex items-center justify-center text-white/60 hover:text-white transition">
+            <i class="fas fa-bell"></i>
+          </button>
+          <button id="helpToggleBtn" class="w-10 h-10 rounded-xl glass-sm flex items-center justify-center text-white/60 hover:text-white hover:bg-teal-500/20 transition" title="Help & Documentation">
+            <i class="fas fa-question-circle"></i>
+          </button>
+          <button id="adminToggleBtn" class="w-10 h-10 rounded-xl glass-sm flex items-center justify-center text-white/60 hover:text-white hover:bg-purple-500/20 transition" title="Admin Panel">
+            <i class="fas fa-cog"></i>
+          </button>
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-purple-500 flex items-center justify-center font-bold text-sm overflow-hidden" id="headerAvatar">
+            <span id="headerInitials">--</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8 space-y-8">
+      <!-- Artist Profile Hero -->
+      <section class="glass p-8 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-purple-500/20 to-transparent rounded-full blur-3xl"></div>
+        
+        <div class="relative flex flex-col lg:flex-row gap-8 items-center lg:items-start">
+          <!-- Artist Avatar -->
+          <div class="relative">
+            <div class="absolute inset-0 rounded-full bg-gradient-to-br from-purple-500 to-teal-400 pulse-ring"></div>
+            <div class="relative w-36 h-36 rounded-full bg-gradient-to-br from-purple-500 via-pink-500 to-teal-400 p-1">
+              <div class="w-full h-full rounded-full bg-[#1a1a2e] flex items-center justify-center text-4xl font-bold overflow-hidden" id="mainAvatar">
+                <span id="avatarInitials">--</span>
+              </div>
+            </div>
+            <div class="absolute -bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-gradient-to-r from-purple-500 to-pink-500 text-xs font-semibold whitespace-nowrap" id="artistBadge">
+              <i class="fas fa-star mr-1"></i> <span id="badgeText">New Artist</span>
+            </div>
+          </div>
+          
+          <!-- Artist Info -->
+          <div class="flex-1 text-center lg:text-left space-y-4">
+            <div id="genreContainer" class="flex flex-wrap items-center justify-center lg:justify-start gap-2">
+              <span class="text-white/40 text-sm">No genres added</span>
+            </div>
+            <h1 class="text-4xl lg:text-5xl font-bold" id="artistName">Your Artist Name</h1>
+            <p class="text-white/50 max-w-xl" id="artistBio">Click the settings icon to open the admin panel and add your artist information.</p>
+            
+            <!-- Quick Stats Row -->
+            <div class="flex flex-wrap justify-center lg:justify-start gap-6 pt-4">
+              <div class="text-center">
+                <p class="text-3xl font-bold text-gradient" id="totalPlays">0</p>
+                <p class="text-xs text-white/40 uppercase tracking-wider">Total Plays</p>
+              </div>
+              <div class="w-px h-12 bg-white/10 hidden sm:block"></div>
+              <div class="text-center">
+                <p class="text-3xl font-bold text-gradient" id="totalFans">0</p>
+                <p class="text-xs text-white/40 uppercase tracking-wider">Fans</p>
+              </div>
+              <div class="w-px h-12 bg-white/10 hidden sm:block"></div>
+              <div class="text-center">
+                <p class="text-3xl font-bold text-gradient" id="totalReleases">0</p>
+                <p class="text-xs text-white/40 uppercase tracking-wider">Releases</p>
+              </div>
+              <div class="w-px h-12 bg-white/10 hidden sm:block"></div>
+              <div class="text-center">
+                <p class="text-3xl font-bold text-teal-400">Level <span id="artistLevel">1</span></p>
+                <p class="text-xs text-white/40 uppercase tracking-wider">Artist Rank</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Resonance Score -->
+          <div class="glass-sm p-6 text-center glow-purple">
+            <div class="relative w-28 h-28 mx-auto mb-3">
+              <svg class="circular-progress w-full h-full" viewBox="0 0 100 100">
+                <circle class="progress-bg" cx="50" cy="50" r="45" />
+                <circle class="progress-fill" cx="50" cy="50" r="45" stroke="url(#scoreGradient)" id="scoreCircle" />
+                <defs>
+                  <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#6c5ce7" />
+                    <stop offset="50%" stop-color="#fd79a8" />
+                    <stop offset="100%" stop-color="#00cec9" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center">
+                <span class="text-3xl font-bold" id="resonanceScore">0</span>
+              </div>
+            </div>
+            <p class="font-semibold">Resonance Score</p>
+            <p class="text-xs text-white/40">Your performance rating</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Performance Cards -->
+      <section class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass p-6 hover-lift glow-purple">
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-purple-500/20 flex items-center justify-center">
+              <i class="fas fa-chart-line text-purple-400 text-xl"></i>
+            </div>
+            <span class="text-emerald-400 text-sm font-semibold" id="growthPercent">+0%</span>
+          </div>
+          <p class="text-2xl font-bold mb-1" id="momentumStatus">Starting</p>
+          <p class="text-sm text-white/50">Momentum Status</p>
+        </div>
+        
+        <div class="glass p-6 hover-lift glow-teal">
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-teal-500/20 flex items-center justify-center">
+              <i class="fas fa-users text-teal-400 text-xl"></i>
+            </div>
+            <span class="text-emerald-400 text-sm font-semibold" id="fansGrowth">+0/day</span>
+          </div>
+          <p class="text-2xl font-bold mb-1" id="weeklyFans">0</p>
+          <p class="text-sm text-white/50">New Fans This Week</p>
+        </div>
+        
+        <div class="glass p-6 hover-lift glow-gold">
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/20 flex items-center justify-center">
+              <i class="fas fa-coins text-amber-400 text-xl"></i>
+            </div>
+            <span class="text-emerald-400 text-sm font-semibold" id="revenueGrowth">+0%</span>
+          </div>
+          <p class="text-2xl font-bold mb-1" id="monthlyRevenue">$0</p>
+          <p class="text-sm text-white/50">Est. Monthly Revenue</p>
+        </div>
+        
+        <div class="glass p-6 hover-lift glow-pink">
+          <div class="flex items-center justify-between mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-pink-500/20 flex items-center justify-center">
+              <i class="fas fa-fire text-pink-400 text-xl"></i>
+            </div>
+            <span class="px-2 py-1 rounded-full bg-white/10 text-white/60 text-xs font-semibold" id="viralBadge">--</span>
+          </div>
+          <p class="text-2xl font-bold mb-1"><span id="viralScore">0</span>/100</p>
+          <p class="text-sm text-white/50">Virality Index</p>
+        </div>
+      </section>
+
+      <!-- Platform Stats & Releases -->
+      <section class="grid lg:grid-cols-2 gap-6">
+        <!-- Platform Stats -->
+        <div class="glass p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h3 class="font-bold text-lg flex items-center gap-2">
+              <i class="fas fa-layer-group text-purple-400"></i>
+              Platform Stats
+            </h3>
+            <button id="connectPlatformsBtn" class="admin-btn-success connect-pulse text-sm px-4 py-2 rounded-xl flex items-center gap-2">
+              <i class="fas fa-plug"></i>
+              <span>Connect</span>
+            </button>
+          </div>
+          <div class="space-y-3" id="platformStats">
+            <div class="empty-state">
+              <i class="fas fa-music"></i>
+              <p>No platform data yet</p>
+              <p class="text-sm mt-2">Connect your streaming platforms or add stats manually</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Releases -->
+        <div class="glass p-6">
+          <div class="flex items-center justify-between mb-6">
+            <h3 class="font-bold text-lg flex items-center gap-2">
+              <i class="fas fa-compact-disc text-pink-400"></i>
+              Releases
+            </h3>
+          </div>
+          <div id="releasesGrid">
+            <div class="empty-state">
+              <i class="fas fa-compact-disc"></i>
+              <p>No releases yet</p>
+              <p class="text-sm mt-2">Add your first release in the admin panel</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Social Links -->
+      <section class="glass p-6">
+        <h3 class="font-bold text-lg mb-6 flex items-center gap-2">
+          <i class="fas fa-share-alt text-teal-400"></i>
+          Social Links
+        </h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="socialLinks">
+          <div class="empty-state col-span-full">
+            <i class="fas fa-link"></i>
+            <p>No social links added</p>
+            <p class="text-sm mt-2">Add your social media links in the admin panel</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Get Started CTA -->
+      <section class="glass p-8 md:p-12 text-center relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-r from-purple-600/20 via-pink-600/20 to-teal-600/20"></div>
+        
+        <div class="relative space-y-6">
+          <div class="w-20 h-20 rounded-3xl bg-gradient-to-br from-purple-500 via-pink-500 to-teal-400 flex items-center justify-center mx-auto">
+            <i class="fas fa-rocket text-3xl"></i>
+          </div>
+          <h3 class="text-3xl md:text-4xl font-bold">Get Started</h3>
+          <p class="text-white/60 max-w-xl mx-auto">Click the <i class="fas fa-cog"></i> settings icon in the header to open the admin panel and customize your artist dashboard.</p>
+          
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+            <button id="openAdminBtn" class="group flex items-center gap-3 bg-gradient-to-r from-purple-500 via-pink-500 to-teal-400 text-white font-bold px-8 py-4 rounded-2xl hover:shadow-lg hover:shadow-purple-500/30 transition-all hover:scale-105">
+              <i class="fas fa-cog text-xl"></i>
+              <span>Open Admin Panel</span>
+              <i class="fas fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/5 py-8 mt-12">
+      <div class="max-w-7xl mx-auto px-4">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 via-pink-500 to-teal-400 flex items-center justify-center">
+              <i class="fas fa-wave-square text-sm"></i>
+            </div>
+            <span class="font-semibold">Resonance</span>
+          </div>
+          <p class="text-sm text-white/40">Artist Performance Hub</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Admin Login Overlay -->
+  <div class="admin-overlay" id="adminLoginOverlay">
+    <div class="glass p-8 w-full max-w-md mx-4 text-center">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-purple-500 via-pink-500 to-teal-400 flex items-center justify-center mx-auto mb-6">
+        <i class="fas fa-lock text-2xl"></i>
+      </div>
+      <h2 class="text-2xl font-bold mb-2">Admin Access</h2>
+      <p class="text-white/50 text-sm mb-6">Enter password to access the admin panel</p>
+      <div class="space-y-4">
+        <input type="password" id="adminPassword" placeholder="Enter password" class="admin-input text-center" />
+        <p class="text-rose-400 text-sm hidden" id="loginError">Incorrect password. Try again.</p>
+        <button id="adminLoginBtn" class="admin-btn admin-btn-primary w-full">
+          <i class="fas fa-sign-in-alt mr-2"></i>Unlock Admin Panel
+        </button>
+        <button id="closeLoginBtn" class="admin-btn admin-btn-ghost w-full">Cancel</button>
+      </div>
+      <p class="text-white/30 text-xs mt-6">Default password: <code class="bg-white/10 px-2 py-1 rounded">admin</code></p>
+    </div>
+  </div>
+
+  <!-- Connect Platforms Overlay -->
+  <div class="admin-overlay" id="connectOverlay">
+    <div class="glass p-8 w-full max-w-lg mx-4">
+      <div class="flex items-center justify-between mb-6">
+        <h2 class="text-xl font-bold flex items-center gap-2">
+          <i class="fas fa-plug text-teal-400"></i>
+          Connect Platforms
+        </h2>
+        <button id="closeConnectBtn" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 transition flex items-center justify-center">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <p class="text-white/50 text-sm mb-6">Connect your streaming accounts to automatically sync your stats.</p>
+      
+      <div class="space-y-3" id="connectPlatformsList">
+        <button class="w-full flex items-center gap-4 p-4 rounded-xl bg-[#1DB954]/10 hover:bg-[#1DB954]/20 transition text-left connect-platform-btn" data-platform="spotify">
+          <div class="w-12 h-12 rounded-xl bg-[#1DB954] flex items-center justify-center">
+            <i class="fab fa-spotify text-2xl"></i>
+          </div>
+          <div class="flex-1">
+            <p class="font-semibold">Spotify for Artists</p>
+            <p class="text-sm text-white/50">Sync streams, listeners & followers</p>
+          </div>
+          <i class="fas fa-chevron-right text-white/30"></i>
+        </button>
+        
+        <button class="w-full flex items-center gap-4 p-4 rounded-xl bg-[#FA2D48]/10 hover:bg-[#FA2D48]/20 transition text-left connect-platform-btn" data-platform="apple">
+          <div class="w-12 h-12 rounded-xl bg-[#FA2D48] flex items-center justify-center">
+            <i class="fab fa-apple text-2xl"></i>
+          </div>
+          <div class="flex-1">
+            <p class="font-semibold">Apple Music for Artists</p>
+            <p class="text-sm text-white/50">Sync plays & Shazams</p>
+          </div>
+          <i class="fas fa-chevron-right text-white/30"></i>
+        </button>
+        
+        <button class="w-full flex items-center gap-4 p-4 rounded-xl bg-[#FF0000]/10 hover:bg-[#FF0000]/20 transition text-left connect-platform-btn" data-platform="youtube">
+          <div class="w-12 h-12 rounded-xl bg-[#FF0000] flex items-center justify-center">
+            <i class="fab fa-youtube text-2xl"></i>
+          </div>
+          <div class="flex-1">
+            <p class="font-semibold">YouTube Studio</p>
+            <p class="text-sm text-white/50">Sync views & subscribers</p>
+          </div>
+          <i class="fas fa-chevron-right text-white/30"></i>
+        </button>
+        
+        <button class="w-full flex items-center gap-4 p-4 rounded-xl bg-white/5 hover:bg-white/10 transition text-left connect-platform-btn" data-platform="tiktok">
+          <div class="w-12 h-12 rounded-xl bg-black border border-white/20 flex items-center justify-center">
+            <i class="fab fa-tiktok text-2xl"></i>
+          </div>
+          <div class="flex-1">
+            <p class="font-semibold">TikTok Creator</p>
+            <p class="text-sm text-white/50">Sync video stats & creations</p>
+          </div>
+          <i class="fas fa-chevron-right text-white/30"></i>
+        </button>
+      </div>
+      
+      <div class="mt-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+        <p class="text-sm text-amber-300"><i class="fas fa-info-circle mr-2"></i>Demo Mode: Click to simulate connecting. In production, this would use OAuth.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Panel -->
+  <div class="admin-panel" id="helpPanel">
+    <div class="p-6 border-b border-white/10 flex items-center justify-between sticky top-0 bg-[#1a1a2e] z-10">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-500 flex items-center justify-center">
+          <i class="fas fa-book-open"></i>
+        </div>
+        <div>
+          <h2 class="font-bold">Help & Documentation</h2>
+          <p class="text-xs text-white/40">Learn how to use Resonance</p>
+        </div>
+      </div>
+      <button id="closeHelpBtn" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 transition flex items-center justify-center">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <!-- Help Navigation -->
+    <div class="p-4 border-b border-white/10 flex gap-2 overflow-x-auto">
+      <button class="admin-tab active" data-help-tab="getting-started">Getting Started</button>
+      <button class="admin-tab" data-help-tab="profile">Profile</button>
+      <button class="admin-tab" data-help-tab="stats">Stats</button>
+      <button class="admin-tab" data-help-tab="platforms">Platforms</button>
+      <button class="admin-tab" data-help-tab="releases">Releases</button>
+      <button class="admin-tab" data-help-tab="social">Social</button>
+      <button class="admin-tab" data-help-tab="settings">Settings</button>
+      <button class="admin-tab" data-help-tab="hosting">Hosting</button>
+      <button class="admin-tab" data-help-tab="faq">FAQ</button>
+    </div>
+    
+    <!-- Help Content -->
+    <div class="p-6 space-y-6">
+      <!-- Getting Started -->
+      <div class="help-section active" id="help-getting-started">
+        <div class="glass-sm p-6 mb-6">
+          <div class="flex items-center gap-4 mb-4">
+            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 via-pink-500 to-teal-400 flex items-center justify-center">
+              <i class="fas fa-rocket text-2xl"></i>
+            </div>
+            <div>
+              <h3 class="text-xl font-bold">Welcome to Resonance!</h3>
+              <p class="text-white/50 text-sm">Your Artist Performance Hub</p>
+            </div>
+          </div>
+          <p class="text-white/70 leading-relaxed">Resonance is a comprehensive dashboard for musicians and artists to track their streaming stats, manage releases, and showcase their online presence. This guide will help you get started.</p>
+        </div>
+        
+        <h4 class="font-semibold text-lg mb-4 flex items-center gap-2">
+          <i class="fas fa-list-ol text-teal-400"></i>
+          Quick Start Guide
+        </h4>
+        
+        <div class="space-y-4">
+          <div class="glass-sm p-4 flex gap-4">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+              <span class="font-bold text-purple-400">1</span>
+            </div>
+            <div>
+              <h5 class="font-semibold mb-1">Open the Admin Panel</h5>
+              <p class="text-white/50 text-sm">Click the <i class="fas fa-cog"></i> gear icon in the header or the "Open Admin Panel" button. Enter the default password: <code class="bg-white/10 px-2 py-0.5 rounded text-xs">admin</code></p>
+            </div>
+          </div>
+          
+          <div class="glass-sm p-4 flex gap-4">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+              <span class="font-bold text-purple-400">2</span>
+            </div>
+            <div>
+              <h5 class="font-semibold mb-1">Set Up Your Profile</h5>
+              <p class="text-white/50 text-sm">Add your artist name, upload a profile picture, write a bio, and select your music genres. Choose a badge that reflects your status.</p>
+            </div>
+          </div>
+          
+          <div class="glass-sm p-4 flex gap-4">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+              <span class="font-bold text-purple-400">3</span>
+            </div>
+            <div>
+              <h5 class="font-semibold mb-1">Add Your Platforms</h5>
+              <p class="text-white/50 text-sm">Connect your streaming platforms using the "Connect" button or manually add them in the Platforms tab. Track Spotify, Apple Music, YouTube, and more.</p>
+            </div>
+          </div>
+          
+          <div class="glass-sm p-4 flex gap-4">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+              <span class="font-bold text-purple-400">4</span>
+            </div>
+            <div>
+              <h5 class="font-semibold mb-1">Add Your Releases</h5>
+              <p class="text-white/50 text-sm">Document your singles, EPs, and albums with release dates and stream counts. Keep track of your entire discography.</p>
+            </div>
+          </div>
+          
+          <div class="glass-sm p-4 flex gap-4">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+              <span class="font-bold text-purple-400">5</span>
+            </div>
+            <div>
+              <h5 class="font-semibold mb-1">Link Your Socials</h5>
+              <p class="text-white/50 text-sm">Add links to all your social media profiles so fans can find you everywhere. Support for Spotify, Instagram, TikTok, YouTube, Twitter, and your website.</p>
+            </div>
+          </div>
+          
+          <div class="glass-sm p-4 flex gap-4">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+              <span class="font-bold text-purple-400">6</span>
+            </div>
+            <div>
+              <h5 class="font-semibold mb-1">Save Your Changes</h5>
+              <p class="text-white/50 text-sm">Click "Save All Changes" at the bottom of the admin panel. Your data is stored in your browser's local storage and persists between sessions.</p>
+            </div>
+          </div>
+        </div>
+        
+        <div class="mt-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+          <p class="text-sm text-amber-300"><i class="fas fa-lightbulb mr-2"></i><strong>Pro Tip:</strong> Change your admin password in the Settings tab to secure your dashboard!</p>
+        </div>
+      </div>
+      
+      <!-- Profile Help -->
+      <div class="help-section" id="help-profile">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <i class="fas fa-user-circle text-purple-400"></i>
+          Profile Settings
+        </h3>
+        
+        <div class="space-y-4">
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-image text-pink-400"></i>
+              Profile Picture
+            </h4>
+            <p class="text-white/60 text-sm mb-3">Upload a profile photo to personalize your dashboard. This image appears in the header and the main profile section.</p>
+            <ul class="text-white/50 text-sm space-y-1 ml-4">
+              <li>• Supported formats: JPG, PNG, GIF</li>
+              <li>• Maximum file size: 2MB</li>
+              <li>• Recommended: Square image (1:1 ratio)</li>
+              <li>• Click "Remove" to delete and show initials instead</li>
+            </ul>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-signature text-pink-400"></i>
+              Artist Name
+            </h4>
+            <p class="text-white/60 text-sm">Your stage name or band name. This is displayed prominently on your dashboard. This field is required for a complete profile.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-font text-pink-400"></i>
+              Initials
+            </h4>
+            <p class="text-white/60 text-sm">Two-character initials used as a fallback when no profile picture is uploaded. Example: "AB" for "Aurora Beats".</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-align-left text-pink-400"></i>
+              Bio Description
+            </h4>
+            <p class="text-white/60 text-sm">A short description about yourself or your music. Tell your story, mention your style, or share what inspires you. Keep it concise but engaging.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-tags text-pink-400"></i>
+              Genres
+            </h4>
+            <p class="text-white/60 text-sm mb-2">List your music genres separated by commas. These appear as tags on your profile.</p>
+            <p class="text-white/40 text-xs">Example: Pop, Electronic, Indie, R&B</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-award text-pink-400"></i>
+              Artist Badge
+            </h4>
+            <p class="text-white/60 text-sm mb-3">Select a badge that reflects your current status:</p>
+            <ul class="text-white/50 text-sm space-y-2 ml-4">
+              <li>⭐ <strong>New Artist</strong> - Just getting started</li>
+              <li>🚀 <strong>Rising Star</strong> - Growing audience</li>
+              <li>✓ <strong>Verified</strong> - Established presence</li>
+              <li>🔥 <strong>Hot Artist</strong> - Trending now</li>
+              <li>💎 <strong>Platinum</strong> - Major achievements</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Stats Help -->
+      <div class="help-section" id="help-stats">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <i class="fas fa-chart-bar text-teal-400"></i>
+          Performance Stats
+        </h3>
+        
+        <p class="text-white/60 mb-6">Track and display your key performance metrics. These stats appear throughout your dashboard in various cards and sections.</p>
+        
+        <div class="space-y-4">
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">Total Plays</h4>
+            <p class="text-white/60 text-sm">Your combined stream count across all platforms. Use shorthand like "1.2M" or "500K" for large numbers.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">Total Fans</h4>
+            <p class="text-white/60 text-sm">Your combined follower count. This represents your overall fanbase across all platforms.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">Weekly New Fans</h4>
+            <p class="text-white/60 text-sm">How many new followers you've gained in the past week. Helps track your growth momentum.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">Monthly Revenue</h4>
+            <p class="text-white/60 text-sm">Your estimated monthly earnings from streaming. Include the currency symbol (e.g., "$5,000").</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">Artist Level</h4>
+            <p class="text-white/60 text-sm">A gamified ranking from 1-100. Set this based on your career stage or achievements. Higher levels indicate more established artists.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">Growth %</h4>
+            <p class="text-white/60 text-sm mb-2">Your growth rate compared to previous periods. Include the + or - sign.</p>
+            <p class="text-white/40 text-xs">This affects your Momentum Status display:
+              <br>• 100%+ = Explosive
+              <br>• 50-99% = Strong
+              <br>• 20-49% = Growing
+              <br>• 1-19% = Building
+              <br>• 0% or less = Starting
+            </p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-wave-square text-purple-400"></i>
+              Resonance Score
+            </h4>
+            <p class="text-white/60 text-sm">Your overall performance rating from 0-100. This is displayed as an animated circular gauge on your profile. Higher scores indicate better overall performance.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-fire text-pink-400"></i>
+              Virality Score
+            </h4>
+            <p class="text-white/60 text-sm mb-2">How viral your content is, from 0-100. This affects the badge display:</p>
+            <p class="text-white/40 text-xs">
+              • 80-100 = VIRAL (pink badge)
+              <br>• 50-79 = TRENDING (amber badge)
+              <br>• 0-49 = No badge shown
+            </p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Platforms Help -->
+      <div class="help-section" id="help-platforms">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <i class="fas fa-headphones text-pink-400"></i>
+          Platform Stats
+        </h3>
+        
+        <p class="text-white/60 mb-6">Track your streaming statistics across all major platforms. You can add unlimited platforms to monitor your complete digital presence.</p>
+        
+        <div class="space-y-4">
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-plug text-teal-400"></i>
+              Connect Platforms
+            </h4>
+            <p class="text-white/60 text-sm mb-3">Click the "Connect" button in the Platform Stats section to simulate connecting your streaming accounts. In demo mode, this generates sample data.</p>
+            <p class="text-white/40 text-xs">Available platforms: Spotify, Apple Music, YouTube, TikTok</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-plus text-teal-400"></i>
+              Adding Platforms Manually
+            </h4>
+            <p class="text-white/60 text-sm mb-3">In the Admin Panel → Platforms tab, you can add platforms in two ways:</p>
+            <ul class="text-white/50 text-sm space-y-2 ml-4">
+              <li><strong>Quick Add:</strong> Click any of the preset buttons (Spotify, Apple Music, YouTube, TikTok, SoundCloud, Deezer, Amazon Music, Audiomack)</li>
+              <li><strong>Custom Platform:</strong> Click "Add New Platform" to create a custom entry</li>
+            </ul>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">Platform Fields</h4>
+            <ul class="text-white/50 text-sm space-y-2 ml-4">
+              <li><strong>Platform Name:</strong> The display name (e.g., "Spotify")</li>
+              <li><strong>Value:</strong> Your stream count or follower count (e.g., "500K")</li>
+              <li><strong>Icon:</strong> Font Awesome icon class (e.g., "fab fa-spotify")</li>
+              <li><strong>Color:</strong> Hex color code for the icon (e.g., "#1DB954")</li>
+            </ul>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">Common Platform Icons</h4>
+            <div class="grid grid-cols-2 gap-2 mt-3">
+              <div class="flex items-center gap-2 text-sm text-white/50">
+                <i class="fab fa-spotify text-[#1DB954]"></i> fab fa-spotify
+              </div>
+              <div class="flex items-center gap-2 text-sm text-white/50">
+                <i class="fab fa-apple text-[#FA2D48]"></i> fab fa-apple
+              </div>
+              <div class="flex items-center gap-2 text-sm text-white/50">
+                <i class="fab fa-youtube text-[#FF0000]"></i> fab fa-youtube
+              </div>
+              <div class="flex items-center gap-2 text-sm text-white/50">
+                <i class="fab fa-tiktok"></i> fab fa-tiktok
+              </div>
+              <div class="flex items-center gap-2 text-sm text-white/50">
+                <i class="fab fa-soundcloud text-[#FF5500]"></i> fab fa-soundcloud
+              </div>
+              <div class="flex items-center gap-2 text-sm text-white/50">
+                <i class="fab fa-deezer text-[#FEAA2D]"></i> fab fa-deezer
+              </div>
+              <div class="flex items-center gap-2 text-sm text-white/50">
+                <i class="fab fa-amazon text-[#FF9900]"></i> fab fa-amazon
+              </div>
+              <div class="flex items-center gap-2 text-sm text-white/50">
+                <i class="fas fa-headphones text-[#7C3AED]"></i> fas fa-headphones
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Releases Help -->
+      <div class="help-section" id="help-releases">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <i class="fas fa-compact-disc text-pink-400"></i>
+          Managing Releases
+        </h3>
+        
+        <p class="text-white/60 mb-6">Document your entire discography including singles, EPs, and albums. Releases are displayed on your dashboard with unique gradient artwork.</p>
+        
+        <div class="space-y-4">
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">Adding a Release</h4>
+            <p class="text-white/60 text-sm">Go to Admin Panel → Releases tab and click "Add New Release". New releases appear at the top of the list.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">Release Fields</h4>
+            <ul class="text-white/50 text-sm space-y-2 ml-4">
+              <li><strong>Title:</strong> The name of your release</li>
+              <li><strong>Type:</strong> Single, EP, or Album</li>
+              <li><strong>Release Date:</strong> When it was released (any format)</li>
+              <li><strong>Streams:</strong> Total stream count for this release</li>
+            </ul>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">Display</h4>
+            <p class="text-white/60 text-sm">Releases are shown in a grid with automatically assigned gradient colors. Each card shows the title, type, date, and stream count.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">Deleting Releases</h4>
+            <p class="text-white/60 text-sm">Click the <i class="fas fa-trash text-rose-400"></i> trash icon on any release card in the admin panel to remove it. Remember to save changes!</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Social Help -->
+      <div class="help-section" id="help-social">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <i class="fas fa-share-alt text-teal-400"></i>
+          Social Links
+        </h3>
+        
+        <p class="text-white/60 mb-6">Connect all your social media profiles so fans can find you everywhere. Links appear as clickable cards on your dashboard.</p>
+        
+        <div class="space-y-4">
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-3">Supported Platforms</h4>
+            <ul class="text-white/50 text-sm space-y-3 ml-4">
+              <li class="flex items-center gap-2">
+                <i class="fab fa-spotify text-[#1DB954]"></i>
+                <strong>Spotify:</strong> Your Spotify artist profile
+              </li>
+              <li class="flex items-center gap-2">
+                <i class="fab fa-instagram text-[#E4405F]"></i>
+                <strong>Instagram:</strong> Your Instagram profile
+              </li>
+              <li class="flex items-center gap-2">
+                <i class="fab fa-tiktok"></i>
+                <strong>TikTok:</strong> Your TikTok profile
+              </li>
+              <li class="flex items-center gap-2">
+                <i class="fab fa-youtube text-[#FF0000]"></i>
+                <strong>YouTube:</strong> Your YouTube channel
+              </li>
+              <li class="flex items-center gap-2">
+                <i class="fab fa-twitter text-[#1DA1F2]"></i>
+                <strong>Twitter/X:</strong> Your Twitter profile
+              </li>
+              <li class="flex items-center gap-2">
+                <i class="fas fa-globe text-purple-400"></i>
+                <strong>Website:</strong> Your official website
+              </li>
+            </ul>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2">URL Format</h4>
+            <p class="text-white/60 text-sm">Enter the full URL including https://. Examples:</p>
+            <ul class="text-white/40 text-xs mt-2 space-y-1 ml-4">
+              <li>• https://open.spotify.com/artist/YOUR_ID</li>
+              <li>• https://instagram.com/yourusername</li>
+              <li>• https://tiktok.com/@yourusername</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Hosting Help -->
+      <div class="help-section" id="help-hosting">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <i class="fas fa-cloud-upload-alt text-teal-400"></i>
+          Host Your Website
+        </h3>
+        
+        <div class="glass-sm p-6 mb-6">
+          <p class="text-white/70 leading-relaxed">Turn your Resonance dashboard into a fully hosted website that anyone can access. Since this is a standalone HTML file, hosting is simple and often free!</p>
+        </div>
+        
+        <div class="space-y-6">
+          <!-- GitHub Pages -->
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-3 flex items-center gap-2">
+              <i class="fab fa-github text-white"></i>
+              Option 1: GitHub Pages (Free)
+            </h4>
+            <p class="text-white/60 text-sm mb-4">Best for: Developers, version control, custom domains</p>
+            
+            <div class="space-y-3 text-sm">
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">1</span>
+                <p class="text-white/50">Create a free account at <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="text-teal-400 hover:text-teal-300 underline">github.com</a></p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">2</span>
+                <p class="text-white/50">Create a new repository named <code class="bg-white/10 px-1 rounded">yourusername.github.io</code></p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">3</span>
+                <p class="text-white/50">Rename your <code class="bg-white/10 px-1 rounded">resonance.html</code> file to <code class="bg-white/10 px-1 rounded">index.html</code></p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">4</span>
+                <p class="text-white/50">Upload your <code class="bg-white/10 px-1 rounded">index.html</code> file to the repository</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">5</span>
+                <p class="text-white/50">Your site will be live at <code class="bg-white/10 px-1 rounded">https://yourusername.github.io</code></p>
+              </div>
+            </div>
+            
+            <div class="mt-4 p-3 rounded-lg bg-teal-500/10 border border-teal-500/20">
+              <p class="text-xs text-teal-300"><i class="fas fa-info-circle mr-1"></i> GitHub Pages supports custom domains! Add a CNAME file with your domain.</p>
+            </div>
+          </div>
+          
+          <!-- Netlify -->
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-3 flex items-center gap-2">
+              <i class="fas fa-bolt text-[#00C7B7]"></i>
+              Option 2: Netlify (Free)
+            </h4>
+            <p class="text-white/60 text-sm mb-4">Best for: Easiest setup, drag-and-drop, instant deploys</p>
+            
+            <div class="space-y-3 text-sm">
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">1</span>
+                <p class="text-white/50">Go to <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer" class="text-teal-400 hover:text-teal-300 underline">app.netlify.com/drop</a></p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">2</span>
+                <p class="text-white/50">Create a folder on your computer with your HTML file renamed to <code class="bg-white/10 px-1 rounded">index.html</code></p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">3</span>
+                <p class="text-white/50">Drag and drop the entire folder onto the Netlify page</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">4</span>
+                <p class="text-white/50">Your site is instantly live! You'll get a random URL like <code class="bg-white/10 px-1 rounded">random-name-123.netlify.app</code></p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">5</span>
+                <p class="text-white/50">Create a free account to customize your URL and add a custom domain</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Vercel -->
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-3 flex items-center gap-2">
+              <i class="fas fa-triangle text-white"></i>
+              Option 3: Vercel (Free)
+            </h4>
+            <p class="text-white/60 text-sm mb-4">Best for: Fast global CDN, GitHub integration, analytics</p>
+            
+            <div class="space-y-3 text-sm">
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">1</span>
+                <p class="text-white/50">Sign up at <a href="https://vercel.com" target="_blank" rel="noopener noreferrer" class="text-teal-400 hover:text-teal-300 underline">vercel.com</a> (use GitHub login)</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">2</span>
+                <p class="text-white/50">Push your HTML file (as <code class="bg-white/10 px-1 rounded">index.html</code>) to a GitHub repository</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">3</span>
+                <p class="text-white/50">Click "New Project" in Vercel and import your GitHub repo</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">4</span>
+                <p class="text-white/50">Click "Deploy" - no configuration needed for static HTML</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">5</span>
+                <p class="text-white/50">Your site is live at <code class="bg-white/10 px-1 rounded">your-project.vercel.app</code></p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Cloudflare Pages -->
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-3 flex items-center gap-2">
+              <i class="fas fa-cloud text-[#F38020]"></i>
+              Option 4: Cloudflare Pages (Free)
+            </h4>
+            <p class="text-white/60 text-sm mb-4">Best for: Enterprise-grade CDN, DDoS protection, unlimited bandwidth</p>
+            
+            <div class="space-y-3 text-sm">
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">1</span>
+                <p class="text-white/50">Create account at <a href="https://pages.cloudflare.com" target="_blank" rel="noopener noreferrer" class="text-teal-400 hover:text-teal-300 underline">pages.cloudflare.com</a></p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">2</span>
+                <p class="text-white/50">Connect your GitHub or GitLab account</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">3</span>
+                <p class="text-white/50">Select your repository and configure build settings (none needed for HTML)</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">4</span>
+                <p class="text-white/50">Deploy and get URL <code class="bg-white/10 px-1 rounded">your-project.pages.dev</code></p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Firebase -->
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-3 flex items-center gap-2">
+              <i class="fas fa-fire text-[#FFCA28]"></i>
+              Option 5: Firebase Hosting (Free Tier)
+            </h4>
+            <p class="text-white/60 text-sm mb-4">Best for: Google ecosystem, future backend needs, SSL</p>
+            
+            <div class="space-y-3 text-sm">
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">1</span>
+                <p class="text-white/50">Go to <a href="https://console.firebase.google.com" target="_blank" rel="noopener noreferrer" class="text-teal-400 hover:text-teal-300 underline">Firebase Console</a> and create a project</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">2</span>
+                <p class="text-white/50">Install Firebase CLI: <code class="bg-white/10 px-1 rounded">npm install -g firebase-tools</code></p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">3</span>
+                <p class="text-white/50">Run <code class="bg-white/10 px-1 rounded">firebase login</code> then <code class="bg-white/10 px-1 rounded">firebase init hosting</code></p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">4</span>
+                <p class="text-white/50">Put your <code class="bg-white/10 px-1 rounded">index.html</code> in the public folder</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">5</span>
+                <p class="text-white/50">Run <code class="bg-white/10 px-1 rounded">firebase deploy</code> - live at <code class="bg-white/10 px-1 rounded">your-project.web.app</code></p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Traditional Hosting -->
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-3 flex items-center gap-2">
+              <i class="fas fa-server text-amber-400"></i>
+              Option 6: Traditional Web Hosting (Paid)
+            </h4>
+            <p class="text-white/60 text-sm mb-4">Best for: Full control, email hosting, cPanel access</p>
+            
+            <div class="space-y-3 text-sm">
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">1</span>
+                <p class="text-white/50">Purchase hosting from providers like Hostinger, Bluehost, SiteGround, or NameCheap (~$3-10/month)</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">2</span>
+                <p class="text-white/50">Access your hosting control panel (cPanel or similar)</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">3</span>
+                <p class="text-white/50">Open File Manager and navigate to <code class="bg-white/10 px-1 rounded">public_html</code></p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">4</span>
+                <p class="text-white/50">Upload your file as <code class="bg-white/10 px-1 rounded">index.html</code></p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">5</span>
+                <p class="text-white/50">Your site is live at your domain!</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Custom Domain -->
+          <div class="glass-sm p-5 border-2 border-purple-500/30">
+            <h4 class="font-semibold mb-3 flex items-center gap-2">
+              <i class="fas fa-globe text-purple-400"></i>
+              Adding a Custom Domain
+            </h4>
+            <p class="text-white/60 text-sm mb-4">Make your site professional with a custom domain like <code class="bg-white/10 px-1 rounded">yourname.com</code></p>
+            
+            <div class="space-y-3 text-sm">
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">1</span>
+                <p class="text-white/50">Purchase a domain from <a href="https://namecheap.com" target="_blank" rel="noopener noreferrer" class="text-teal-400 hover:text-teal-300 underline">Namecheap</a>, <a href="https://domains.google" target="_blank" rel="noopener noreferrer" class="text-teal-400 hover:text-teal-300 underline">Google Domains</a>, or <a href="https://porkbun.com" target="_blank" rel="noopener noreferrer" class="text-teal-400 hover:text-teal-300 underline">Porkbun</a> (~$10-15/year)</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">2</span>
+                <p class="text-white/50">In your hosting platform, find "Custom Domains" or "Domain Settings"</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">3</span>
+                <p class="text-white/50">Add your domain and get the DNS records (usually A record or CNAME)</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">4</span>
+                <p class="text-white/50">Update DNS settings at your domain registrar</p>
+              </div>
+              <div class="flex gap-3">
+                <span class="w-6 h-6 rounded-full bg-purple-500/20 flex items-center justify-center flex-shrink-0 text-xs font-bold text-purple-400">5</span>
+                <p class="text-white/50">Wait for DNS propagation (can take up to 48 hours, usually faster)</p>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Important Notes -->
+          <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+            <h4 class="font-semibold mb-2 text-amber-300"><i class="fas fa-exclamation-triangle mr-2"></i>Important Notes</h4>
+            <ul class="text-sm text-amber-200/80 space-y-2">
+              <li>• <strong>File Name:</strong> Always rename your file to <code class="bg-white/10 px-1 rounded">index.html</code> for it to load as the homepage</li>
+              <li>• <strong>Data Storage:</strong> User data is stored in localStorage, which is browser-specific. Each visitor's browser stores their own data</li>
+              <li>• <strong>HTTPS:</strong> All free platforms above provide free SSL certificates automatically</li>
+              <li>• <strong>Updates:</strong> To update your site, simply upload the new HTML file</li>
+            </ul>
+          </div>
+          
+          <!-- Recommendation -->
+          <div class="p-4 rounded-xl bg-gradient-to-r from-purple-500/20 to-teal-500/20 border border-purple-500/30">
+            <h4 class="font-semibold mb-2 text-white"><i class="fas fa-star mr-2 text-amber-400"></i>Our Recommendation</h4>
+            <p class="text-white/70 text-sm">For beginners, we recommend <strong class="text-teal-400">Netlify</strong> - it's the fastest way to get online. Simply drag and drop your folder and you're live in seconds. For developers, <strong class="text-purple-400">GitHub Pages</strong> offers great version control and is completely free.</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Settings Help -->
+      <div class="help-section" id="help-settings">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <i class="fas fa-sliders-h text-amber-400"></i>
+          Settings
+        </h3>
+        
+        <div class="space-y-4">
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-palette text-purple-400"></i>
+              Animated Background
+            </h4>
+            <p class="text-white/60 text-sm">Toggle the floating orb animations in the background. Disable this for better performance on slower devices or if you prefer a static background.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-key text-amber-400"></i>
+              Change Password
+            </h4>
+            <p class="text-white/60 text-sm mb-2">Update your admin panel password. Minimum 4 characters required.</p>
+            <p class="text-white/40 text-xs">Default password: admin</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-trash-alt text-rose-400"></i>
+              Reset All Data
+            </h4>
+            <p class="text-white/60 text-sm">Completely clears all your data and returns the dashboard to its default empty state. This action cannot be undone!</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 flex items-center gap-2">
+              <i class="fas fa-database text-teal-400"></i>
+              Data Storage
+            </h4>
+            <p class="text-white/60 text-sm">All your data is stored in your browser's localStorage. This means:</p>
+            <ul class="text-white/50 text-xs mt-2 space-y-1 ml-4">
+              <li>• Data persists between browser sessions</li>
+              <li>• Data is specific to this browser/device</li>
+              <li>• Clearing browser data will erase your dashboard</li>
+              <li>• Data is not synced across devices</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      
+      <!-- FAQ -->
+      <div class="help-section" id="help-faq">
+        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+          <i class="fas fa-question-circle text-teal-400"></i>
+          Frequently Asked Questions
+        </h3>
+        
+        <div class="space-y-4">
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 text-purple-300">How do I access the admin panel?</h4>
+            <p class="text-white/60 text-sm">Click the <i class="fas fa-cog"></i> gear icon in the top-right header or the "Open Admin Panel" button in the Get Started section. Enter the password (default: "admin").</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 text-purple-300">I forgot my password. What do I do?</h4>
+            <p class="text-white/60 text-sm">If you've changed your password and forgotten it, you'll need to reset your data. Open browser DevTools (F12), go to Application → Local Storage, and delete the "resonanceData" entry. This will reset everything to defaults including the password.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 text-purple-300">Can I connect my real streaming accounts?</h4>
+            <p class="text-white/60 text-sm">The "Connect" feature is currently in demo mode and simulates connections. You can manually enter your actual stats in the Platforms tab of the admin panel.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 text-purple-300">Is my data synced to the cloud?</h4>
+            <p class="text-white/60 text-sm">No, all data is stored locally in your browser. This means your data stays private but also means it won't sync between devices or browsers.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 text-purple-300">How do I add a custom streaming platform?</h4>
+            <p class="text-white/60 text-sm">In Admin Panel → Platforms, click "Add New Platform". You can customize the name, stats value, icon class, and color. Use Font Awesome icons (search at <a href="https://fontawesome.com/search" target="_blank" rel="noopener noreferrer" class="text-teal-400 hover:text-teal-300 underline">fontawesome.com</a>).</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 text-purple-300">Why isn't my profile picture showing?</h4>
+            <p class="text-white/60 text-sm">Make sure your image is under 2MB and in JPG, PNG, or GIF format. If it still doesn't work, try a smaller image. The image is stored as base64 in localStorage which has size limits.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 text-purple-300">How do I change the Resonance Score gauge?</h4>
+            <p class="text-white/60 text-sm">In Admin Panel → Stats tab, use the Resonance Score slider (0-100). The circular gauge on your profile will animate to reflect the new score.</p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 text-purple-300">What do the momentum statuses mean?</h4>
+            <p class="text-white/60 text-sm">The momentum status is calculated from your Growth % value:
+              <br>• Explosive = 100%+
+              <br>• Strong = 50-99%
+              <br>• Growing = 20-49%
+              <br>• Building = 1-19%
+              <br>• Starting = 0% or negative
+            </p>
+          </div>
+          
+          <div class="glass-sm p-5">
+            <h4 class="font-semibold mb-2 text-purple-300">Can I export my data?</h4>
+            <p class="text-white/60 text-sm">Currently there's no built-in export feature. You can manually copy your data from browser DevTools → Application → Local Storage → resonanceData.</p>
+          </div>
+        </div>
+        
+        <div class="mt-6 p-4 rounded-xl bg-purple-500/10 border border-purple-500/20 text-center">
+          <p class="text-sm text-purple-300"><i class="fas fa-envelope mr-2"></i>Still have questions? This is a standalone app - customize it to fit your needs!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Panel -->
+  <div class="admin-panel" id="adminPanel">
+    <div class="p-6 border-b border-white/10 flex items-center justify-between sticky top-0 bg-[#1a1a2e] z-10">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+          <i class="fas fa-cog"></i>
+        </div>
+        <div>
+          <h2 class="font-bold">Admin Panel</h2>
+          <p class="text-xs text-white/40">Edit your dashboard</p>
+        </div>
+      </div>
+      <button id="closeAdminBtn" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 transition flex items-center justify-center">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    
+    <!-- Admin Tabs -->
+    <div class="p-4 border-b border-white/10 flex gap-2 overflow-x-auto">
+      <button class="admin-tab active" data-tab="profile">Profile</button>
+      <button class="admin-tab" data-tab="stats">Stats</button>
+      <button class="admin-tab" data-tab="platforms">Platforms</button>
+      <button class="admin-tab" data-tab="releases">Releases</button>
+      <button class="admin-tab" data-tab="social">Social</button>
+      <button class="admin-tab" data-tab="settings">Settings</button>
+    </div>
+    
+    <!-- Admin Content -->
+    <div class="p-6 space-y-6">
+      <!-- Profile Section -->
+      <div class="admin-section active" id="section-profile">
+        <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
+          <i class="fas fa-user text-purple-400"></i>
+          Artist Profile
+        </h3>
+        <div class="space-y-4">
+          <!-- Profile Picture Upload -->
+          <div>
+            <label class="block text-sm text-white/60 mb-2">Profile Picture</label>
+            <div class="flex items-center gap-4">
+              <label class="profile-upload">
+                <div class="w-20 h-20 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 p-0.5 cursor-pointer">
+                  <div class="w-full h-full rounded-full bg-[#1a1a2e] flex items-center justify-center overflow-hidden" id="profilePreview">
+                    <i class="fas fa-camera text-white/30 text-xl"></i>
+                  </div>
+                </div>
+                <div class="profile-upload-overlay">
+                  <i class="fas fa-camera text-white"></i>
+                </div>
+                <input type="file" id="profilePicInput" accept="image/*" />
+              </label>
+              <div class="flex-1">
+                <p class="text-sm text-white/60">Upload a profile picture</p>
+                <p class="text-xs text-white/40">JPG, PNG or GIF. Max 2MB.</p>
+                <button id="removeProfilePic" class="text-xs text-rose-400 hover:text-rose-300 mt-1 hidden">
+                  <i class="fas fa-trash mr-1"></i>Remove
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <div>
+            <label class="block text-sm text-white/60 mb-2">Artist Name *</label>
+            <input type="text" id="editArtistName" class="admin-input" placeholder="Enter artist name" />
+          </div>
+          <div>
+            <label class="block text-sm text-white/60 mb-2">Initials (fallback, 2 characters)</label>
+            <input type="text" id="editInitials" class="admin-input" placeholder="AB" maxlength="2" />
+          </div>
+          <div>
+            <label class="block text-sm text-white/60 mb-2">Bio Description</label>
+            <textarea id="editBio" class="admin-input admin-textarea" placeholder="Tell your story..."></textarea>
+          </div>
+          <div>
+            <label class="block text-sm text-white/60 mb-2">Genres (comma separated)</label>
+            <input type="text" id="editGenres" class="admin-input" placeholder="Pop, Electronic, Indie" />
+          </div>
+          <div>
+            <label class="block text-sm text-white/60 mb-2">Artist Badge</label>
+            <select id="editBadge" class="admin-input">
+              <option value="New Artist">⭐ New Artist</option>
+              <option value="Rising Star">🚀 Rising Star</option>
+              <option value="Verified">✓ Verified</option>
+              <option value="Hot Artist">🔥 Hot Artist</option>
+              <option value="Platinum">💎 Platinum</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Stats Section -->
+      <div class="admin-section" id="section-stats">
+        <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
+          <i class="fas fa-chart-bar text-teal-400"></i>
+          Performance Stats
+        </h3>
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm text-white/60 mb-2">Total Plays</label>
+              <input type="text" id="editTotalPlays" class="admin-input" placeholder="1.2M" />
+            </div>
+            <div>
+              <label class="block text-sm text-white/60 mb-2">Total Fans</label>
+              <input type="text" id="editTotalFans" class="admin-input" placeholder="50K" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm text-white/60 mb-2">Weekly New Fans</label>
+              <input type="text" id="editWeeklyFans" class="admin-input" placeholder="1.2K" />
+            </div>
+            <div>
+              <label class="block text-sm text-white/60 mb-2">Monthly Revenue</label>
+              <input type="text" id="editRevenue" class="admin-input" placeholder="$5,000" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm text-white/60 mb-2">Artist Level</label>
+              <input type="number" id="editLevel" class="admin-input" placeholder="1" min="1" max="100" />
+            </div>
+            <div>
+              <label class="block text-sm text-white/60 mb-2">Growth %</label>
+              <input type="text" id="editGrowth" class="admin-input" placeholder="+15%" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm text-white/60 mb-2">Resonance Score (0-100)</label>
+            <input type="range" id="editResonanceScore" class="w-full" min="0" max="100" value="0" />
+            <div class="flex justify-between text-xs text-white/40 mt-1">
+              <span>0</span>
+              <span id="resonanceScoreDisplay">0</span>
+              <span>100</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm text-white/60 mb-2">Virality Score (0-100)</label>
+            <input type="number" id="editViralScore" class="admin-input" placeholder="0" min="0" max="100" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Platforms Section -->
+      <div class="admin-section" id="section-platforms">
+        <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
+          <i class="fas fa-headphones text-pink-400"></i>
+          Platform Stats
+        </h3>
+        <p class="text-white/50 text-sm mb-4">Add unlimited platforms to track your streaming stats.</p>
+        
+        <div id="platformsEditor" class="space-y-3"></div>
+        
+        <button id="addPlatformBtn" class="admin-btn admin-btn-ghost w-full mt-4">
+          <i class="fas fa-plus mr-2"></i>Add New Platform
+        </button>
+        
+        <!-- Platform presets -->
+        <div class="mt-4 pt-4 border-t border-white/10">
+          <p class="text-xs text-white/40 mb-3">Quick Add Popular Platforms:</p>
+          <div class="flex flex-wrap gap-2">
+            <button class="quick-add-platform text-xs px-3 py-1 rounded-full bg-[#1DB954]/20 text-[#1DB954] hover:bg-[#1DB954]/30 transition" data-name="Spotify" data-icon="fab fa-spotify" data-color="#1DB954">
+              <i class="fab fa-spotify mr-1"></i>Spotify
+            </button>
+            <button class="quick-add-platform text-xs px-3 py-1 rounded-full bg-[#FA2D48]/20 text-[#FA2D48] hover:bg-[#FA2D48]/30 transition" data-name="Apple Music" data-icon="fab fa-apple" data-color="#FA2D48">
+              <i class="fab fa-apple mr-1"></i>Apple
+            </button>
+            <button class="quick-add-platform text-xs px-3 py-1 rounded-full bg-[#FF0000]/20 text-[#FF0000] hover:bg-[#FF0000]/30 transition" data-name="YouTube" data-icon="fab fa-youtube" data-color="#FF0000">
+              <i class="fab fa-youtube mr-1"></i>YouTube
+            </button>
+            <button class="quick-add-platform text-xs px-3 py-1 rounded-full bg-[#00F2EA]/20 text-[#00F2EA] hover:bg-[#00F2EA]/30 transition" data-name="TikTok" data-icon="fab fa-tiktok" data-color="#00F2EA">
+              <i class="fab fa-tiktok mr-1"></i>TikTok
+            </button>
+            <button class="quick-add-platform text-xs px-3 py-1 rounded-full bg-[#FF5500]/20 text-[#FF5500] hover:bg-[#FF5500]/30 transition" data-name="SoundCloud" data-icon="fab fa-soundcloud" data-color="#FF5500">
+              <i class="fab fa-soundcloud mr-1"></i>SoundCloud
+            </button>
+            <button class="quick-add-platform text-xs px-3 py-1 rounded-full bg-[#FEAA2D]/20 text-[#FEAA2D] hover:bg-[#FEAA2D]/30 transition" data-name="Deezer" data-icon="fab fa-deezer" data-color="#FEAA2D">
+              <i class="fab fa-deezer mr-1"></i>Deezer
+            </button>
+            <button class="quick-add-platform text-xs px-3 py-1 rounded-full bg-[#1DB954]/20 text-white hover:bg-white/20 transition" data-name="Amazon Music" data-icon="fab fa-amazon" data-color="#FF9900">
+              <i class="fab fa-amazon mr-1"></i>Amazon
+            </button>
+            <button class="quick-add-platform text-xs px-3 py-1 rounded-full bg-[#7C3AED]/20 text-[#7C3AED] hover:bg-[#7C3AED]/30 transition" data-name="Audiomack" data-icon="fas fa-headphones" data-color="#7C3AED">
+              <i class="fas fa-headphones mr-1"></i>Audiomack
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Releases Section -->
+      <div class="admin-section" id="section-releases">
+        <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
+          <i class="fas fa-compact-disc text-pink-400"></i>
+          Manage Releases
+        </h3>
+        <div id="releasesEditor" class="space-y-4"></div>
+        <button id="addReleaseBtn" class="admin-btn admin-btn-ghost w-full mt-4">
+          <i class="fas fa-plus mr-2"></i>Add New Release
+        </button>
+      </div>
+
+      <!-- Social Section -->
+      <div class="admin-section" id="section-social">
+        <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
+          <i class="fas fa-share-alt text-teal-400"></i>
+          Social Links
+        </h3>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm text-white/60 mb-2"><i class="fab fa-spotify text-[#1DB954]"></i> Spotify URL</label>
+            <input type="url" id="editSpotifyUrl" class="admin-input" placeholder="https://open.spotify.com/artist/..." />
+          </div>
+          <div>
+            <label class="block text-sm text-white/60 mb-2"><i class="fab fa-instagram text-[#E4405F]"></i> Instagram URL</label>
+            <input type="url" id="editInstagramUrl" class="admin-input" placeholder="https://instagram.com/..." />
+          </div>
+          <div>
+            <label class="block text-sm text-white/60 mb-2"><i class="fab fa-tiktok"></i> TikTok URL</label>
+            <input type="url" id="editTikTokUrl" class="admin-input" placeholder="https://tiktok.com/@..." />
+          </div>
+          <div>
+            <label class="block text-sm text-white/60 mb-2"><i class="fab fa-youtube text-[#FF0000]"></i> YouTube URL</label>
+            <input type="url" id="editYouTubeUrl" class="admin-input" placeholder="https://youtube.com/..." />
+          </div>
+          <div>
+            <label class="block text-sm text-white/60 mb-2"><i class="fab fa-twitter text-[#1DA1F2]"></i> Twitter/X URL</label>
+            <input type="url" id="editTwitterUrl" class="admin-input" placeholder="https://twitter.com/..." />
+          </div>
+          <div>
+            <label class="block text-sm text-white/60 mb-2"><i class="fas fa-globe text-purple-400"></i> Website URL</label>
+            <input type="url" id="editWebsiteUrl" class="admin-input" placeholder="https://yourwebsite.com" />
+          </div>
+        </div>
+      </div>
+      
+      <!-- Settings Section -->
+      <div class="admin-section" id="section-settings">
+        <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
+          <i class="fas fa-sliders-h text-amber-400"></i>
+          Settings
+        </h3>
+        <div class="space-y-4">
+          <div class="flex items-center justify-between p-4 rounded-xl bg-white/5">
+            <div>
+              <p class="font-medium">Animated Background</p>
+              <p class="text-xs text-white/40">Floating orb animations</p>
+            </div>
+            <div class="toggle-switch active" id="toggleAnimations"></div>
+          </div>
+          
+          <div>
+            <label class="block text-sm text-white/60 mb-2">Change Admin Password</label>
+            <input type="password" id="newPassword" class="admin-input" placeholder="New password (min 4 chars)" />
+          </div>
+          <button id="updatePasswordBtn" class="admin-btn admin-btn-ghost w-full">
+            <i class="fas fa-key mr-2"></i>Update Password
+          </button>
+          
+          <div class="pt-4 border-t border-white/10">
+            <button id="resetDataBtn" class="admin-btn admin-btn-danger w-full">
+              <i class="fas fa-trash-alt mr-2"></i>Reset All Data
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Save Button -->
+      <div class="sticky bottom-0 pt-4 pb-2 bg-gradient-to-t from-[#16213e] to-transparent">
+        <button id="saveChangesBtn" class="admin-btn admin-btn-primary w-full">
+          <i class="fas fa-save mr-2"></i>Save All Changes
+        </button>
+        <p class="text-center text-xs text-white/30 mt-2">Changes saved to browser storage</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Default empty data structure
+    const defaultData = {
+      password: 'admin',
+      profile: {
+        name: '',
+        initials: '',
+        bio: '',
+        genres: '',
+        badge: 'New Artist',
+        profilePic: ''
+      },
+      stats: {
+        totalPlays: '',
+        totalFans: '',
+        weeklyFans: '',
+        revenue: '',
+        level: 1,
+        growth: '',
+        resonanceScore: 0,
+        viralScore: 0
+      },
+      platforms: [],
+      releases: [],
+      social: {
+        spotify: '',
+        instagram: '',
+        tiktok: '',
+        youtube: '',
+        twitter: '',
+        website: ''
+      },
+      settings: {
+        animations: true
+      }
+    };
+
+    // Load data
+    let appData = JSON.parse(localStorage.getItem('resonanceData')) || JSON.parse(JSON.stringify(defaultData));
+    
+    // Migrate old platforms format if needed
+    if (appData.platforms && !Array.isArray(appData.platforms)) {
+      const oldPlatforms = appData.platforms;
+      appData.platforms = [];
+      if (oldPlatforms.spotify) appData.platforms.push({ name: 'Spotify', icon: 'fab fa-spotify', color: '#1DB954', value: oldPlatforms.spotify });
+      if (oldPlatforms.apple) appData.platforms.push({ name: 'Apple Music', icon: 'fab fa-apple', color: '#FA2D48', value: oldPlatforms.apple });
+      if (oldPlatforms.youtube) appData.platforms.push({ name: 'YouTube', icon: 'fab fa-youtube', color: '#FF0000', value: oldPlatforms.youtube });
+      if (oldPlatforms.tiktok) appData.platforms.push({ name: 'TikTok', icon: 'fab fa-tiktok', color: '#00F2EA', value: oldPlatforms.tiktok });
+    }
+    
+    let isLoggedIn = false;
+
+    // DOM Elements
+    const adminToggleBtn = document.getElementById('adminToggleBtn');
+    const openAdminBtn = document.getElementById('openAdminBtn');
+    const adminLoginOverlay = document.getElementById('adminLoginOverlay');
+    const adminPanel = document.getElementById('adminPanel');
+    const adminPassword = document.getElementById('adminPassword');
+    const adminLoginBtn = document.getElementById('adminLoginBtn');
+    const closeLoginBtn = document.getElementById('closeLoginBtn');
+    const closeAdminBtn = document.getElementById('closeAdminBtn');
+    const loginError = document.getElementById('loginError');
+    const saveChangesBtn = document.getElementById('saveChangesBtn');
+    const connectOverlay = document.getElementById('connectOverlay');
+    const connectPlatformsBtn = document.getElementById('connectPlatformsBtn');
+    const closeConnectBtn = document.getElementById('closeConnectBtn');
+
+    // Show login
+    function showLogin() {
+      if (isLoggedIn) {
+        adminPanel.classList.add('open');
+      } else {
+        adminLoginOverlay.classList.add('active');
+        adminPassword.focus();
+      }
+    }
+
+    adminToggleBtn.addEventListener('click', showLogin);
+    openAdminBtn.addEventListener('click', showLogin);
+
+    closeLoginBtn.addEventListener('click', () => {
+      adminLoginOverlay.classList.remove('active');
+      loginError.classList.add('hidden');
+      adminPassword.value = '';
+    });
+
+    // Login
+    function attemptLogin() {
+      if (adminPassword.value === appData.password) {
+        isLoggedIn = true;
+        adminLoginOverlay.classList.remove('active');
+        adminPanel.classList.add('open');
+        loginError.classList.add('hidden');
+        adminPassword.value = '';
+        loadFormData();
+      } else {
+        loginError.classList.remove('hidden');
+      }
+    }
+
+    adminLoginBtn.addEventListener('click', attemptLogin);
+    adminPassword.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') attemptLogin();
+    });
+
+    closeAdminBtn.addEventListener('click', () => {
+      adminPanel.classList.remove('open');
+    });
+
+    // Connect platforms overlay
+    connectPlatformsBtn.addEventListener('click', () => {
+      connectOverlay.classList.add('active');
+    });
+    
+    closeConnectBtn.addEventListener('click', () => {
+      connectOverlay.classList.remove('active');
+    });
+    
+    // Simulate platform connection
+    document.querySelectorAll('.connect-platform-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const platform = btn.dataset.platform;
+        const platformNames = {
+          spotify: 'Spotify',
+          apple: 'Apple Music',
+          youtube: 'YouTube',
+          tiktok: 'TikTok'
+        };
+        const platformIcons = {
+          spotify: 'fab fa-spotify',
+          apple: 'fab fa-apple',
+          youtube: 'fab fa-youtube',
+          tiktok: 'fab fa-tiktok'
+        };
+        const platformColors = {
+          spotify: '#1DB954',
+          apple: '#FA2D48',
+          youtube: '#FF0000',
+          tiktok: '#00F2EA'
+        };
+        
+        btn.innerHTML = `
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center">
+            <div class="spinner"></div>
+          </div>
+          <div class="flex-1">
+            <p class="font-semibold">Connecting...</p>
+            <p class="text-sm text-white/50">Please wait</p>
+          </div>
+        `;
+        
+        // Simulate API call
+        setTimeout(() => {
+          // Generate random stats
+          const streams = Math.floor(Math.random() * 900000 + 100000);
+          const formattedStreams = streams > 1000000 ? (streams / 1000000).toFixed(1) + 'M' : (streams / 1000).toFixed(0) + 'K';
+          
+          // Check if platform already exists
+          const existingIndex = appData.platforms.findIndex(p => p.name === platformNames[platform]);
+          if (existingIndex >= 0) {
+            appData.platforms[existingIndex].value = formattedStreams;
+          } else {
+            appData.platforms.push({
+              name: platformNames[platform],
+              icon: platformIcons[platform],
+              color: platformColors[platform],
+              value: formattedStreams
+            });
+          }
+          
+          localStorage.setItem('resonanceData', JSON.stringify(appData));
+          applyDataToUI();
+          renderPlatformsEditor();
+          
+          btn.innerHTML = `
+            <div class="w-12 h-12 rounded-xl bg-emerald-500 flex items-center justify-center">
+              <i class="fas fa-check text-2xl"></i>
+            </div>
+            <div class="flex-1">
+              <p class="font-semibold text-emerald-400">Connected!</p>
+              <p class="text-sm text-white/50">${formattedStreams} streams synced</p>
+            </div>
+          `;
+          
+          setTimeout(() => {
+            connectOverlay.classList.remove('active');
+            // Reset button
+            setTimeout(() => {
+              location.reload();
+            }, 300);
+          }, 1500);
+        }, 2000);
+      });
+    });
+
+    // Tab switching
+    document.querySelectorAll('.admin-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('section-' + tab.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Resonance score slider
+    const resonanceSlider = document.getElementById('editResonanceScore');
+    const resonanceDisplay = document.getElementById('resonanceScoreDisplay');
+    resonanceSlider.addEventListener('input', () => {
+      resonanceDisplay.textContent = resonanceSlider.value;
+    });
+
+    // Toggle switches
+    document.querySelectorAll('.toggle-switch').forEach(toggle => {
+      toggle.addEventListener('click', () => toggle.classList.toggle('active'));
+    });
+
+    // Profile picture upload
+    const profilePicInput = document.getElementById('profilePicInput');
+    const profilePreview = document.getElementById('profilePreview');
+    const removeProfilePic = document.getElementById('removeProfilePic');
+    
+    profilePicInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        if (file.size > 2 * 1024 * 1024) {
+          alert('File size must be less than 2MB');
+          return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const base64 = event.target.result;
+          profilePreview.innerHTML = `<img src="${base64}" class="avatar-image" alt="Profile" />`;
+          removeProfilePic.classList.remove('hidden');
+          appData.profile.profilePic = base64;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+    
+    removeProfilePic.addEventListener('click', () => {
+      profilePreview.innerHTML = '<i class="fas fa-camera text-white/30 text-xl"></i>';
+      removeProfilePic.classList.add('hidden');
+      appData.profile.profilePic = '';
+      profilePicInput.value = '';
+    });
+
+    // Load form data
+    function loadFormData() {
+      document.getElementById('editArtistName').value = appData.profile.name || '';
+      document.getElementById('editInitials').value = appData.profile.initials || '';
+      document.getElementById('editBio').value = appData.profile.bio || '';
+      document.getElementById('editGenres').value = appData.profile.genres || '';
+      document.getElementById('editBadge').value = appData.profile.badge || 'New Artist';
+      
+      // Profile pic
+      if (appData.profile.profilePic) {
+        profilePreview.innerHTML = `<img src="${appData.profile.profilePic}" class="avatar-image" alt="Profile" />`;
+        removeProfilePic.classList.remove('hidden');
+      }
+      
+      document.getElementById('editTotalPlays').value = appData.stats.totalPlays || '';
+      document.getElementById('editTotalFans').value = appData.stats.totalFans || '';
+      document.getElementById('editWeeklyFans').value = appData.stats.weeklyFans || '';
+      document.getElementById('editRevenue').value = appData.stats.revenue || '';
+      document.getElementById('editLevel').value = appData.stats.level || 1;
+      document.getElementById('editGrowth').value = appData.stats.growth || '';
+      document.getElementById('editResonanceScore').value = appData.stats.resonanceScore || 0;
+      document.getElementById('resonanceScoreDisplay').textContent = appData.stats.resonanceScore || 0;
+      document.getElementById('editViralScore').value = appData.stats.viralScore || 0;
+      
+      document.getElementById('editSpotifyUrl').value = appData.social.spotify || '';
+      document.getElementById('editInstagramUrl').value = appData.social.instagram || '';
+      document.getElementById('editTikTokUrl').value = appData.social.tiktok || '';
+      document.getElementById('editYouTubeUrl').value = appData.social.youtube || '';
+      document.getElementById('editTwitterUrl').value = appData.social.twitter || '';
+      document.getElementById('editWebsiteUrl').value = appData.social.website || '';
+      
+      document.getElementById('toggleAnimations').classList.toggle('active', appData.settings.animations);
+      
+      renderPlatformsEditor();
+      renderReleasesEditor();
+    }
+
+    // Platforms editor
+    function renderPlatformsEditor() {
+      const editor = document.getElementById('platformsEditor');
+      editor.innerHTML = '';
+      
+      if (!appData.platforms || appData.platforms.length === 0) {
+        editor.innerHTML = '<p class="text-white/40 text-center py-4">No platforms yet. Add one below or use quick add.</p>';
+        return;
+      }
+      
+      appData.platforms.forEach((platform, index) => {
+        const card = document.createElement('div');
+        card.className = 'platform-card-edit';
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <i class="${platform.icon || 'fas fa-music'}" style="color: ${platform.color || '#a78bfa'}"></i>
+              <span class="font-medium">${platform.name || 'Platform'}</span>
+            </div>
+            <button class="text-rose-400 hover:text-rose-300 text-sm delete-platform" data-index="${index}">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <input type="text" class="admin-input text-sm platform-name" placeholder="Platform Name" value="${platform.name || ''}" data-index="${index}" />
+            <input type="text" class="admin-input text-sm platform-value" placeholder="Value (e.g., 500K)" value="${platform.value || ''}" data-index="${index}" />
+          </div>
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <input type="text" class="admin-input text-sm platform-icon" placeholder="Icon (e.g., fab fa-spotify)" value="${platform.icon || ''}" data-index="${index}" />
+            <input type="text" class="admin-input text-sm platform-color" placeholder="Color (e.g., #1DB954)" value="${platform.color || ''}" data-index="${index}" />
+          </div>
+        `;
+        editor.appendChild(card);
+      });
+
+      // Add event listeners
+      editor.querySelectorAll('.delete-platform').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appData.platforms.splice(parseInt(btn.dataset.index), 1);
+          renderPlatformsEditor();
+        });
+      });
+
+      ['name', 'value', 'icon', 'color'].forEach(field => {
+        editor.querySelectorAll(`.platform-${field}`).forEach(input => {
+          input.addEventListener('change', (e) => {
+            appData.platforms[parseInt(e.target.dataset.index)][field] = e.target.value;
+          });
+        });
+      });
+    }
+    
+    // Add platform
+    document.getElementById('addPlatformBtn').addEventListener('click', () => {
+      appData.platforms.push({
+        name: '',
+        icon: 'fas fa-music',
+        color: '#a78bfa',
+        value: ''
+      });
+      renderPlatformsEditor();
+    });
+    
+    // Quick add platforms
+    document.querySelectorAll('.quick-add-platform').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const name = btn.dataset.name;
+        const icon = btn.dataset.icon;
+        const color = btn.dataset.color;
+        
+        // Check if already exists
+        if (appData.platforms.some(p => p.name === name)) {
+          alert(`${name} is already added!`);
+          return;
+        }
+        
+        appData.platforms.push({ name, icon, color, value: '' });
+        renderPlatformsEditor();
+      });
+    });
+
+    // Releases editor
+    function renderReleasesEditor() {
+      const editor = document.getElementById('releasesEditor');
+      editor.innerHTML = '';
+      
+      if (!appData.releases || appData.releases.length === 0) {
+        editor.innerHTML = '<p class="text-white/40 text-center py-4">No releases yet. Add your first release below.</p>';
+        return;
+      }
+      
+      appData.releases.forEach((release, index) => {
+        const card = document.createElement('div');
+        card.className = 'release-card-edit';
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-medium">${release.title || 'Untitled'}</span>
+            <button class="text-rose-400 hover:text-rose-300 text-sm delete-release" data-index="${index}">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <input type="text" class="admin-input text-sm release-title" placeholder="Title" value="${release.title || ''}" data-index="${index}" />
+            <select class="admin-input text-sm release-type" data-index="${index}">
+              <option ${release.type === 'Single' ? 'selected' : ''}>Single</option>
+              <option ${release.type === 'EP' ? 'selected' : ''}>EP</option>
+              <option ${release.type === 'Album' ? 'selected' : ''}>Album</option>
+            </select>
+            <input type="text" class="admin-input text-sm release-date" placeholder="Release Date" value="${release.date || ''}" data-index="${index}" />
+            <input type="text" class="admin-input text-sm release-streams" placeholder="Streams" value="${release.streams || ''}" data-index="${index}" />
+          </div>
+        `;
+        editor.appendChild(card);
+      });
+
+      // Add event listeners
+      editor.querySelectorAll('.delete-release').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appData.releases.splice(parseInt(btn.dataset.index), 1);
+          renderReleasesEditor();
+        });
+      });
+
+      editor.querySelectorAll('.release-title').forEach(input => {
+        input.addEventListener('change', (e) => {
+          appData.releases[parseInt(e.target.dataset.index)].title = e.target.value;
+        });
+      });
+
+      editor.querySelectorAll('.release-type').forEach(select => {
+        select.addEventListener('change', (e) => {
+          appData.releases[parseInt(e.target.dataset.index)].type = e.target.value;
+        });
+      });
+
+      editor.querySelectorAll('.release-date').forEach(input => {
+        input.addEventListener('change', (e) => {
+          appData.releases[parseInt(e.target.dataset.index)].date = e.target.value;
+        });
+      });
+
+      editor.querySelectorAll('.release-streams').forEach(input => {
+        input.addEventListener('change', (e) => {
+          appData.releases[parseInt(e.target.dataset.index)].streams = e.target.value;
+        });
+      });
+    }
+
+    // Add release
+    document.getElementById('addReleaseBtn').addEventListener('click', () => {
+      appData.releases.unshift({
+        title: '',
+        type: 'Single',
+        date: '',
+        streams: ''
+      });
+      renderReleasesEditor();
+    });
+
+    // Save changes
+    saveChangesBtn.addEventListener('click', () => {
+      appData.profile = {
+        name: document.getElementById('editArtistName').value,
+        initials: document.getElementById('editInitials').value.toUpperCase(),
+        bio: document.getElementById('editBio').value,
+        genres: document.getElementById('editGenres').value,
+        badge: document.getElementById('editBadge').value,
+        profilePic: appData.profile.profilePic || ''
+      };
+      
+      appData.stats = {
+        totalPlays: document.getElementById('editTotalPlays').value,
+        totalFans: document.getElementById('editTotalFans').value,
+        weeklyFans: document.getElementById('editWeeklyFans').value,
+        revenue: document.getElementById('editRevenue').value,
+        level: parseInt(document.getElementById('editLevel').value) || 1,
+        growth: document.getElementById('editGrowth').value,
+        resonanceScore: parseInt(document.getElementById('editResonanceScore').value) || 0,
+        viralScore: parseInt(document.getElementById('editViralScore').value) || 0
+      };
+      
+      appData.social = {
+        spotify: document.getElementById('editSpotifyUrl').value,
+        instagram: document.getElementById('editInstagramUrl').value,
+        tiktok: document.getElementById('editTikTokUrl').value,
+        youtube: document.getElementById('editYouTubeUrl').value,
+        twitter: document.getElementById('editTwitterUrl').value,
+        website: document.getElementById('editWebsiteUrl').value
+      };
+      
+      appData.settings = {
+        animations: document.getElementById('toggleAnimations').classList.contains('active')
+      };
+      
+      localStorage.setItem('resonanceData', JSON.stringify(appData));
+      applyDataToUI();
+      
+      const btn = saveChangesBtn;
+      const originalHTML = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-check mr-2"></i>Saved!';
+      setTimeout(() => btn.innerHTML = originalHTML, 2000);
+    });
+
+    // Apply data to UI
+    function applyDataToUI() {
+      // Profile
+      const name = appData.profile.name || 'Your Artist Name';
+      const initials = appData.profile.initials || '--';
+      document.getElementById('artistName').textContent = name;
+      
+      // Avatar
+      const mainAvatar = document.getElementById('mainAvatar');
+      const headerAvatar = document.getElementById('headerAvatar');
+      
+      if (appData.profile.profilePic) {
+        mainAvatar.innerHTML = `<img src="${appData.profile.profilePic}" class="avatar-image" alt="Profile" />`;
+        headerAvatar.innerHTML = `<img src="${appData.profile.profilePic}" class="w-full h-full object-cover rounded-xl" alt="Profile" />`;
+      } else {
+        mainAvatar.innerHTML = `<span id="avatarInitials">${initials}</span>`;
+        headerAvatar.innerHTML = `<span id="headerInitials">${initials}</span>`;
+      }
+      
+      document.getElementById('artistBio').textContent = appData.profile.bio || 'Click the settings icon to open the admin panel and add your artist information.';
+      document.getElementById('badgeText').textContent = appData.profile.badge || 'New Artist';
+      
+      // Genres
+      const genreContainer = document.getElementById('genreContainer');
+      if (appData.profile.genres) {
+        const genres = appData.profile.genres.split(',').map(g => g.trim()).filter(g => g);
+        genreContainer.innerHTML = genres.map(g => `<span class="genre-tag">${g}</span>`).join('');
+      } else {
+        genreContainer.innerHTML = '<span class="text-white/40 text-sm">No genres added</span>';
+      }
+      
+      // Stats
+      document.getElementById('totalPlays').textContent = appData.stats.totalPlays || '0';
+      document.getElementById('totalFans').textContent = appData.stats.totalFans || '0';
+      document.getElementById('totalReleases').textContent = appData.releases.length;
+      document.getElementById('artistLevel').textContent = appData.stats.level || 1;
+      document.getElementById('weeklyFans').textContent = appData.stats.weeklyFans || '0';
+      document.getElementById('monthlyRevenue').textContent = appData.stats.revenue || '$0';
+      document.getElementById('growthPercent').textContent = appData.stats.growth || '+0%';
+      document.getElementById('resonanceScore').textContent = appData.stats.resonanceScore || 0;
+      document.getElementById('viralScore').textContent = appData.stats.viralScore || 0;
+      
+      // Resonance circle
+      const scoreCircle = document.getElementById('scoreCircle');
+      scoreCircle.style.strokeDashoffset = 314 - (314 * (appData.stats.resonanceScore || 0) / 100);
+      
+      // Viral badge
+      const viralBadge = document.getElementById('viralBadge');
+      const vs = appData.stats.viralScore || 0;
+      if (vs >= 80) {
+        viralBadge.textContent = 'VIRAL';
+        viralBadge.className = 'px-2 py-1 rounded-full bg-pink-500/20 text-pink-400 text-xs font-semibold';
+      } else if (vs >= 50) {
+        viralBadge.textContent = 'TRENDING';
+        viralBadge.className = 'px-2 py-1 rounded-full bg-amber-500/20 text-amber-400 text-xs font-semibold';
+      } else {
+        viralBadge.textContent = '--';
+        viralBadge.className = 'px-2 py-1 rounded-full bg-white/10 text-white/60 text-xs font-semibold';
+      }
+      
+      // Momentum
+      const growth = appData.stats.growth || '+0%';
+      const growthNum = parseFloat(growth.replace(/[^0-9.-]/g, '')) || 0;
+      const momentumStatus = document.getElementById('momentumStatus');
+      if (growthNum >= 100) momentumStatus.textContent = 'Explosive';
+      else if (growthNum >= 50) momentumStatus.textContent = 'Strong';
+      else if (growthNum >= 20) momentumStatus.textContent = 'Growing';
+      else if (growthNum > 0) momentumStatus.textContent = 'Building';
+      else momentumStatus.textContent = 'Starting';
+      
+      // Platforms
+      const platformStats = document.getElementById('platformStats');
+      
+      if (appData.platforms && appData.platforms.length > 0) {
+        platformStats.innerHTML = appData.platforms.map(p => `
+          <div class="flex items-center justify-between p-3 rounded-xl platform-card transition cursor-pointer" style="background: ${p.color}15;">
+            <div class="flex items-center gap-3">
+              <i class="${p.icon || 'fas fa-music'}" style="color: ${p.color || '#a78bfa'}; font-size: 1.25rem;"></i>
+              <span class="font-medium">${p.name || 'Platform'}</span>
+            </div>
+            <p class="font-bold">${p.value || '--'}</p>
+          </div>
+        `).join('');
+      } else {
+        platformStats.innerHTML = `
+          <div class="empty-state">
+            <i class="fas fa-music"></i>
+            <p>No platform data yet</p>
+            <p class="text-sm mt-2">Connect your streaming platforms or add stats manually</p>
+          </div>`;
+      }
+      
+      // Releases
+      const releasesGrid = document.getElementById('releasesGrid');
+      if (appData.releases && appData.releases.length > 0) {
+        const colors = ['from-purple-500 to-pink-500', 'from-teal-400 to-blue-500', 'from-pink-500 to-rose-500', 'from-amber-400 to-orange-500'];
+        releasesGrid.innerHTML = '<div class="grid sm:grid-cols-2 gap-4">' + appData.releases.map((r, i) => `
+          <div class="glass-sm p-4 hover-lift cursor-pointer">
+            <div class="aspect-video rounded-xl bg-gradient-to-br ${colors[i % colors.length]} mb-4 flex items-center justify-center">
+              <i class="fas fa-music text-3xl opacity-50"></i>
+            </div>
+            <h4 class="font-bold truncate">${r.title || 'Untitled'}</h4>
+            <p class="text-sm text-white/50">${r.type || 'Single'} • ${r.date || 'No date'}</p>
+            ${r.streams ? `<p class="text-sm font-medium mt-1">${r.streams} streams</p>` : ''}
+          </div>
+        `).join('') + '</div>';
+      } else {
+        releasesGrid.innerHTML = `
+          <div class="empty-state">
+            <i class="fas fa-compact-disc"></i>
+            <p>No releases yet</p>
+            <p class="text-sm mt-2">Add your first release in the admin panel</p>
+          </div>`;
+      }
+      
+      // Social links
+      const socialLinks = document.getElementById('socialLinks');
+      const hasSocial = Object.values(appData.social).some(v => v);
+      
+      if (hasSocial) {
+        socialLinks.innerHTML = '';
+        const socials = [
+          { key: 'spotify', icon: 'fab fa-spotify', color: 'text-[#1DB954]', label: 'Spotify' },
+          { key: 'instagram', icon: 'fab fa-instagram', color: 'text-[#E4405F]', label: 'Instagram' },
+          { key: 'tiktok', icon: 'fab fa-tiktok', color: 'text-white', label: 'TikTok' },
+          { key: 'youtube', icon: 'fab fa-youtube', color: 'text-[#FF0000]', label: 'YouTube' },
+          { key: 'twitter', icon: 'fab fa-twitter', color: 'text-[#1DA1F2]', label: 'Twitter' },
+          { key: 'website', icon: 'fas fa-globe', color: 'text-purple-400', label: 'Website' }
+        ];
+        
+        socials.forEach(s => {
+          if (appData.social[s.key]) {
+            socialLinks.innerHTML += `
+              <a href="${appData.social[s.key]}" target="_blank" class="glass-sm p-4 hover-lift flex items-center gap-3">
+                <i class="${s.icon} ${s.color} text-2xl"></i>
+                <span class="font-medium">${s.label}</span>
+                <i class="fas fa-external-link-alt text-white/30 ml-auto"></i>
+              </a>`;
+          }
+        });
+      } else {
+        socialLinks.innerHTML = `
+          <div class="empty-state col-span-full">
+            <i class="fas fa-link"></i>
+            <p>No social links added</p>
+            <p class="text-sm mt-2">Add your social media links in the admin panel</p>
+          </div>`;
+      }
+      
+      // Background animations
+      document.getElementById('bgOrbs').style.display = appData.settings.animations ? 'block' : 'none';
+    }
+
+    // Password update
+    document.getElementById('updatePasswordBtn').addEventListener('click', () => {
+      const newPass = document.getElementById('newPassword').value;
+      if (newPass.length >= 4) {
+        appData.password = newPass;
+        localStorage.setItem('resonanceData', JSON.stringify(appData));
+        document.getElementById('newPassword').value = '';
+        alert('Password updated successfully!');
+      } else {
+        alert('Password must be at least 4 characters.');
+      }
+    });
+
+    // Reset data
+    document.getElementById('resetDataBtn').addEventListener('click', () => {
+      if (confirm('Are you sure you want to reset all data? This cannot be undone.')) {
+        localStorage.removeItem('resonanceData');
+        appData = JSON.parse(JSON.stringify(defaultData));
+        loadFormData();
+        applyDataToUI();
+        alert('All data has been reset.');
+      }
+    });
+
+    // Initialize
+    applyDataToUI();
+    
+    // Help Panel functionality
+    const helpPanel = document.getElementById('helpPanel');
+    const helpToggleBtn = document.getElementById('helpToggleBtn');
+    const closeHelpBtn = document.getElementById('closeHelpBtn');
+    
+    helpToggleBtn.addEventListener('click', () => {
+      helpPanel.classList.add('open');
+    });
+    
+    closeHelpBtn.addEventListener('click', () => {
+      helpPanel.classList.remove('open');
+    });
+    
+    // Help tab switching
+    document.querySelectorAll('[data-help-tab]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        // Remove active from all help tabs
+        document.querySelectorAll('[data-help-tab]').forEach(t => t.classList.remove('active'));
+        // Remove active from all help sections
+        document.querySelectorAll('.help-section').forEach(s => s.classList.remove('active'));
+        // Add active to clicked tab
+        tab.classList.add('active');
+        // Show corresponding section
+        document.getElementById('help-' + tab.dataset.helpTab).classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
